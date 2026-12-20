@@ -51,6 +51,16 @@ describe("ExplanationPanel", () => {
     render(<ExplanationPanel explanation={explanation} />);
     expect(screen.getByText(/within 0\.0031/)).toBeInTheDocument();
   });
+
+  it("describes occlusion without a baseline or completeness check", () => {
+    render(
+      <ExplanationPanel
+        explanation={{ ...explanation, method: "occlusion", baseline_score: null, convergence_delta: null }}
+      />,
+    );
+    expect(screen.getByText(/drops when each word is deleted/)).toBeInTheDocument();
+    expect(screen.queryByText(/completeness/)).not.toBeInTheDocument();
+  });
 });
 
 describe("input parsing", () => {

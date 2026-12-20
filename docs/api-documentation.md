@@ -172,8 +172,9 @@ are padded and run `INFERENCE_BATCH_SIZE` at a time. Returns one item per input,
 order, plus total latency and throughput.
 
 ## `POST /api/v1/explain`
-Same permission. `{"task", "text", "target_label"?, "n_steps"?}` (text ≤ 5,000 chars,
-8–128 steps, default 32). Integrated Gradients attributions for the served model:
+Same permission. `{"task", "text", "target_label"?, "n_steps"?, "method"?}` (text ≤ 5,000 chars,
+8–128 steps, default 32). `method` is `integrated_gradients` (default) or `occlusion`.
+Integrated Gradients attributions for the served model:
 
 ```json
 {
@@ -187,8 +188,16 @@ Same permission. `{"task", "text", "target_label"?, "n_steps"?}` (text ≤ 5,000
 ```
 
 `convergence_delta` is Σ attributions − (target − baseline); near zero means the
-approximation is faithful. Available for tasks whose `/tasks` entry has
-`explainable: true` (sentiment, emotion, toxicity).
+integral was approximated accurately. It does not show that the highlighted words are the
+ones the model relies on: that is measured by `scripts/evaluate_explanations.py`.
+
+With `"method": "occlusion"`, each word's importance is the drop in the target score when
+that word alone is deleted (one extra forward pass per word, no gradients), and
+`baseline_score` and `convergence_delta` are `null`. On SST-2 it is the more faithful
+of the two (README, "Are the explanations faithful?").
+
+Both are available for tasks whose `/tasks` entry has `explainable: true` (sentiment,
+emotion, toxicity).
 
 ## `POST /api/v1/embed`
 Same permission. `{"texts": [...]}` (≤ 64) → 384-dimensional L2-normalised vectors

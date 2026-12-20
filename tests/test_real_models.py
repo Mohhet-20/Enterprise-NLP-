@@ -116,6 +116,16 @@ def test_integrated_gradients_highlights_the_sentiment_word():
     assert abs(explanation.convergence_delta) < 0.1 * max(abs(gap), 1e-6) + 0.02
 
 
+def test_occlusion_highlights_the_sentiment_word():
+    from backend.explainability.occlusion import OcclusionExplainer
+
+    model = _model(NLPTask.SENTIMENT_ANALYSIS)
+    explanation = OcclusionExplainer(model, NLPTask.SENTIMENT_ANALYSIS).explain_full(
+        "The plot was dull and the acting was terrible.", "NEGATIVE"
+    )
+    assert max(explanation.attributions, key=lambda a: a.importance).token in {"terrible", "dull"}
+
+
 def test_integrated_gradients_in_small_batches_matches_one_pass():
     # explain_batch_size bounds the memory peak on small hosts; it must not change the attributions.
     from backend.explainability.integrated_gradients import IntegratedGradientsExplainer

@@ -236,6 +236,58 @@ def test_integrated_gradients_rejects_unknown_label(tiny_bert):
         IntegratedGradientsExplainer(tiny_bert).explain("the movie", "NEUTRAL")
 
 
+def test_occlusion_importance_is_the_score_drop_when_each_word_is_deleted(tiny_bert):
+    from backend.explainability.occlusion import OcclusionExplainer
+
+    text = "the acting was not great"
+    explanation = OcclusionExplainer(tiny_bert, NLPTask.SENTIMENT_ANALYSIS).explain_full(text, "POSITIVE")
+    assert [a.token for a in explanation.attributions] == ["the", "acting", "was", "not", "great"]
+    assert explanation.baseline_score is None and explanation.convergence_delta is None
+
+    def p(t):
+        return tiny_bert.predict(t, NLPTask.SENTIMENT_ANALYSIS)[0].raw_scores["POSITIVE"]
+
+    assert explanation.target_score == pytest.approx(p(text), abs=1e-6)
+    for a, without in zip(explanation.attributions, ["acting was not great", "the was not great",
+                                                     "the acting not great", "the acting was great",
+                                                     "the acting was not"]):
+        assert a.importance == pytest.approx(p(text) - p(without), abs=2e-6)
+
+
+def test_occlusion_merges_subwords_and_rejects_unknown_labels(tiny_bert):
+    from backend.core.exceptions import ModelInferenceError
+    from backend.explainability.occlusion import OcclusionExplainer
+
+    explainer = OcclusionExplainer(tiny_bert, NLPTask.SENTIMENT_ANALYSIS)
+    assert [a.token for a in explainer.explain("the acting was greatly", "POSITIVE")] == ["the", "acting", "was", "greatly"]
+    with pytest.raises(ModelInferenceError):
+        explainer.explain("the movie", "NEUTRAL")
+
+
+def test_explain_service_dispatches_on_method(tiny_bert, monkeypatch):
+    from backend.schemas.inference import ExplainRequest
+    from backend.services.inference_service import inference_service
+
+    monkeypatch.setattr(inference_service, "_resolve", lambda task, name: (tiny_bert, "tiny-bert"))
+    text = "the acting was not great"
+    occ = inference_service.explain(ExplainRequest(task="sentiment_analysis", text=text, method="occlusion",
+                                                   target_label="POSITIVE"))
+    ig = inference_service.explain(ExplainRequest(task="sentiment_analysis", text=text, n_steps=8,
+                                                  target_label="POSITIVE"))
+    assert occ.method == "occlusion" and occ.baseline_score is None and occ.convergence_delta is None
+    assert ig.method == "integrated_gradients" and ig.convergence_delta is not None
+    assert [a.token for a in occ.attributions] == [a.token for a in ig.attributions]
+
+
+def test_explain_rejects_unknown_method():
+    from pydantic import ValidationError as PydanticValidationError
+
+    from backend.schemas.inference import ExplainRequest
+
+    with pytest.raises(PydanticValidationError):
+        ExplainRequest(task="sentiment_analysis", text="fine", method="shap")
+
+
 def test_batched_predictions_match_single_predictions(tiny_bert):
     texts = ["the movie was great", "awful", "the plot was not great acting"]
     batched = tiny_bert.predict_batch(texts, NLPTask.SENTIMENT_ANALYSIS)

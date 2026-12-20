@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TaskSelector } from "@/components/playground/TaskSelector";
 import { ResultPanel } from "@/components/playground/ResultPanel";
 import { PredictionHistory } from "@/components/playground/PredictionHistory";
@@ -15,7 +16,7 @@ import { useExplain, useInference } from "@/hooks/useInference";
 import { useTasks } from "@/hooks/useTasks";
 import { usePredictionHistoryStore } from "@/stores/usePredictionHistoryStore";
 import { ApiError } from "@/lib/api";
-import type { NLPTask } from "@/types/api";
+import type { ExplainMethod, NLPTask } from "@/types/api";
 
 const EXAMPLES: Partial<Record<NLPTask, string>> = {
   sentiment_analysis: "I didn't expect much, but the second half was genuinely brilliant.",
@@ -39,6 +40,7 @@ export function PlaygroundPage() {
   const [textPair, setTextPair] = useState("");
   const [labelsRaw, setLabelsRaw] = useState("billing, shipping, technical issue, account access");
   const [task, setTask] = useState<NLPTask>("sentiment_analysis");
+  const [explainMethod, setExplainMethod] = useState<ExplainMethod>("integrated_gradients");
   const inference = useInference();
   const explain = useExplain();
   const { data: taskData } = useTasks();
@@ -75,7 +77,12 @@ export function PlaygroundPage() {
 
   async function handleExplain() {
     try {
-      await explain.mutateAsync({ task, text: text.trim(), target_label: inference.data?.results[0]?.label });
+      await explain.mutateAsync({
+        task,
+        text: text.trim(),
+        target_label: inference.data?.results[0]?.label,
+        method: explainMethod,
+      });
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Explanation failed");
     }
@@ -166,10 +173,23 @@ export function PlaygroundPage() {
                       {inference.isPending ? "Running…" : "Run prediction"}
                     </Button>
                     {taskInfo?.explainable && inference.data && (
-                      <Button variant="outline" onClick={handleExplain} disabled={explain.isPending}>
-                        <Microscope className="h-4 w-4" />
-                        {explain.isPending ? "Attributing…" : "Explain this prediction"}
-                      </Button>
+                      <>
+                        <Button variant="outline" onClick={handleExplain} disabled={explain.isPending}>
+                          <Microscope className="h-4 w-4" />
+                          {explain.isPending ? "Attributing…" : "Explain this prediction"}
+                        </Button>
+                        <div className="w-48">
+                          <Select value={explainMethod} onValueChange={(v) => setExplainMethod(v as ExplainMethod)}>
+                            <SelectTrigger aria-label="Explanation method">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="integrated_gradients">Integrated Gradients</SelectItem>
+                              <SelectItem value="occlusion">Occlusion (word deletion)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </>
                     )}
                   </div>
                 </TabsContent>

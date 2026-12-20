@@ -70,7 +70,10 @@ export interface ExplainRequest {
   text: string;
   target_label?: string | null;
   n_steps?: number;
+  method?: ExplainMethod;
 }
+
+export type ExplainMethod = "integrated_gradients" | "occlusion";
 
 export interface TokenAttribution {
   token: string;
@@ -80,11 +83,13 @@ export interface TokenAttribution {
 export interface ExplainResponse {
   task: NLPTask;
   model_name: string;
-  method: string;
+  method: ExplainMethod;
   label: string;
   target_score: number;
-  baseline_score: number;
-  convergence_delta: number;
+  /** Integrated Gradients only. */
+  baseline_score: number | null;
+  /** Integrated Gradients only. */
+  convergence_delta: number | null;
   attributions: TokenAttribution[];
   latency_ms: number;
 }

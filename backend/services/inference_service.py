@@ -11,6 +11,7 @@ from typing import List
 from backend.config.settings import get_settings
 from backend.core.constants import NLPTask
 from backend.core.exceptions import ValidationError
+from backend.explainability.occlusion import OcclusionExplainer
 from backend.monitoring.metrics import metrics_registry
 from backend.nlp.inference.base_model import BaseNLPModel, Prediction
 from backend.nlp.inference.model_factory import model_factory
@@ -127,15 +128,18 @@ class InferenceService(BaseService):
         model, model_name = self._resolve(request.task, None)
         start = time.perf_counter()
         target = request.target_label or model.predict(request.text, request.task)[0].label
-        # Small hosts cap the interpolation steps (cost grows linearly); convergence_delta still reports faithfulness.
-        n_steps = min(request.n_steps, get_settings().max_explain_steps)
-        explanation = plugin.explainer(model, n_steps=n_steps).explain_full(request.text, target)
+        if request.method == "occlusion":
+            explainer = OcclusionExplainer(model, request.task)
+        else:
+            # Small hosts cap the interpolation steps (cost grows linearly); convergence_delta reports the error.
+            explainer = plugin.explainer(model, n_steps=min(request.n_steps, get_settings().max_explain_steps))
+        explanation = explainer.explain_full(request.text, target)
         latency_ms = (time.perf_counter() - start) * 1000
 
         return ExplainResponse(
             task=request.task,
             model_name=model_name,
-            method="integrated_gradients",
+            method=request.method,
             label=explanation.label,
             target_score=explanation.target_score,
             baseline_score=explanation.baseline_score,

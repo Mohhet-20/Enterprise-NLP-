@@ -19,7 +19,7 @@ approximation was (small |delta| relative to the score gap = trustworthy).
 """
 
 from dataclasses import dataclass
-from typing import List
+from typing import List, Optional
 
 from backend.core.exceptions import ModelInferenceError
 from backend.explainability.base_explainer import BaseExplainer, TokenAttribution
@@ -29,8 +29,8 @@ from backend.explainability.base_explainer import BaseExplainer, TokenAttributio
 class Explanation:
     label: str
     target_score: float
-    baseline_score: float
-    convergence_delta: float
+    baseline_score: Optional[float]  # None for explainers without a baseline (occlusion)
+    convergence_delta: Optional[float]
     attributions: List[TokenAttribution]
 
 

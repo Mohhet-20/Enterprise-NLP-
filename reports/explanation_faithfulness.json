@@ -1,0 +1,74 @@
+{
+  "model": "artifacts/models/distilbert-sst2",
+  "data": "SST-2 validation split",
+  "sentences": 872,
+  "skipped": 0,
+  "settings": {
+    "bins": [
+      0.01,
+      0.05,
+      0.1,
+      0.2,
+      0.5
+    ],
+    "random_seeds": 5,
+    "ig_steps": 32,
+    "sample_seed": 13
+  },
+  "aopc": {
+    "integrated_gradients": {
+      "comprehensiveness": 0.3573897681192661,
+      "sufficiency": 0.043325022706422016
+    },
+    "random": {
+      "comprehensiveness": 0.08064737467889908,
+      "sufficiency": 0.3149478928440367
+    },
+    "occlusion": {
+      "comprehensiveness": 0.42828689495412847,
+      "sufficiency": 0.02286405114678899
+    }
+  },
+  "paired": {
+    "comprehensiveness, IG vs random (IG - random)": {
+      "mean_diff": 0.276742393440367,
+      "ci95": [
+        0.26077382645527525,
+        0.2935745090527523
+      ],
+      "sentences_ig_better": 813
+    },
+    "comprehensiveness, IG vs occlusion (IG - occlusion)": {
+      "mean_diff": -0.07089712683486238,
+      "ci95": [
+        -0.08362138486238531,
+        -0.05829865275802752
+      ],
+      "sentences_ig_better": 294
+    },
+    "sufficiency, IG vs random (random - IG)": {
+      "mean_diff": 0.2716228701376147,
+      "ci95": [
+        0.2564482082637614,
+        0.2869788993451835
+      ],
+      "sentences_ig_better": 827
+    },
+    "sufficiency, IG vs occlusion (occlusion - IG)": {
+      "mean_diff": -0.020460971559633025,
+      "ci95": [
+        -0.0304589966456422,
+        -0.010830124455275232
+      ],
+      "sentences_ig_better": 334
+    }
+  },
+  "integrated_gradients": {
+    "median_seconds_per_explanation": 1.1085650499444455,
+    "median_abs_completeness_gap": 0.0019845
+  },
+  "environment": {
+    "python": "3.11.9",
+    "seconds": 2529.3
+  }
+}

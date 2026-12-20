@@ -64,7 +64,28 @@ alternating rounds on an Intel Core Ultra 9 185H laptop.
 on every model lookup. Finding and fixing that is written up in the
 [testing guide](docs/testing-and-qa-guide.md#load-testing-scriptsload_testpy).
 
-Reproduce with `python scripts/evaluate_sentiment.py` and `python scripts/benchmark_inference.py`.
+**Are the explanations faithful?** IG's completeness check only shows the integral was computed accurately,
+so `scripts/evaluate_explanations.py` tests the explanations against the model itself on all 872 SST-2
+validation sentences (ERASER-style AOPC over removing or keeping 1–50% of the words):
+
+| Word ranking | Comprehensiveness ↑ (drop when the top words are removed) | Sufficiency ↓ (drop when only they are kept) |
+|---|---|---|
+| Integrated Gradients (served) | 0.357 | 0.043 |
+| Random order (5 seeds) | 0.081 | 0.315 |
+| Leave-one-out occlusion | **0.428** | **0.023** |
+
+- IG's highlighted words matter: it beats random order on both measures (CIs far from zero; better on 813 and
+  827 of 872 sentences).
+- **Plain occlusion is more faithful than IG on this model** (comprehensiveness −0.071, 95% CI −0.084 to −0.058;
+  sufficiency −0.020, CI −0.030 to −0.011). For SST-2-length sentences it is also cheaper: about one forward pass
+  per word, against IG's 33 forward and backward passes. Both are offered: `POST /explain` takes
+  `"method": "occlusion"` (default `integrated_gradients`), and the playground has a selector. Occlusion misses
+  effects of words acting together, and its cost grows with the number of words.
+
+Raw numbers: [reports/explanation_faithfulness.md](reports/explanation_faithfulness.md).
+
+Reproduce with `python scripts/evaluate_sentiment.py`, `python scripts/benchmark_inference.py` and
+`python scripts/evaluate_explanations.py`.
 Raw numbers are in [reports/](reports/) and [benchmarks/](benchmarks/).
 
 ## Screenshots

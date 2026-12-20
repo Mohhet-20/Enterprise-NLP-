@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -77,7 +77,12 @@ class ExplainRequest(BaseModel):
     target_label: Optional[str] = Field(
         default=None, description="Label to explain. Defaults to the model's top prediction."
     )
-    n_steps: int = Field(default=32, ge=8, le=128)
+    n_steps: int = Field(default=32, ge=8, le=128, description="Integrated Gradients steps (ignored by occlusion).")
+    method: Literal["integrated_gradients", "occlusion"] = Field(
+        default="integrated_gradients",
+        description="integrated_gradients: path-integrated gradients from an all-[PAD] baseline. occlusion: the score "
+        "drop when each word is deleted; more faithful on SST-2 (scripts/evaluate_explanations.py) and gradient-free.",
+    )
 
 
 class TokenAttributionSchema(BaseModel):
@@ -93,8 +98,8 @@ class ExplainResponse(BaseModel):
     method: str
     label: str
     target_score: float
-    baseline_score: float
-    convergence_delta: float
+    baseline_score: Optional[float] = Field(default=None, description="Integrated Gradients only.")
+    convergence_delta: Optional[float] = Field(default=None, description="Integrated Gradients only.")
     attributions: List[TokenAttributionSchema]
     latency_ms: float
 

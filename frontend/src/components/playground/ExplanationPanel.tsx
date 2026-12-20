@@ -19,14 +19,16 @@ export function ExplanationPanel({ explanation }: ExplanationPanelProps) {
     .map((a, i) => ({ ...a, weight: weights[i] }))
     .sort((a, b) => Math.abs(b.importance) - Math.abs(a.importance))
     .slice(0, 5);
-  const gap = explanation.target_score - explanation.baseline_score;
+  const occlusion = explanation.method === "occlusion";
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Why “{explanation.label}”?</CardTitle>
         <CardDescription>
-          Integrated Gradients: each word's contribution to the model's {explanation.label} score.
+          {occlusion
+            ? `Occlusion: how much the ${explanation.label} score drops when each word is deleted.`
+            : `Integrated Gradients: each word's contribution to the model's ${explanation.label} score.`}{" "}
           Green pushes toward it, red pushes away.
         </CardDescription>
       </CardHeader>
@@ -74,11 +76,19 @@ export function ExplanationPanel({ explanation }: ExplanationPanelProps) {
 
         <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Score moved {explanation.baseline_score.toFixed(3)} → {explanation.target_score.toFixed(3)} (Δ{" "}
-            {gap.toFixed(3)}) from an all-[PAD] baseline. Attributions sum to that Δ within{" "}
-            {Math.abs(explanation.convergence_delta).toFixed(4)} (completeness check) · {explanation.latency_ms}ms
-          </span>
+          {occlusion || explanation.baseline_score === null || explanation.convergence_delta === null ? (
+            <span>
+              {explanation.label} score {explanation.target_score.toFixed(3)}; one extra prediction per word, no
+              gradients. Effects of words acting together are not captured · {explanation.latency_ms}ms
+            </span>
+          ) : (
+            <span>
+              Score moved {explanation.baseline_score.toFixed(3)} → {explanation.target_score.toFixed(3)} (Δ{" "}
+              {(explanation.target_score - explanation.baseline_score).toFixed(3)}) from an all-[PAD] baseline.
+              Attributions sum to that Δ within {Math.abs(explanation.convergence_delta).toFixed(4)} (completeness
+              check) · {explanation.latency_ms}ms
+            </span>
+          )}
         </div>
       </CardContent>
     </Card>
