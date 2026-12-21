@@ -185,7 +185,7 @@ export function PlaygroundPage() {
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="integrated_gradients">Integrated Gradients</SelectItem>
-                              <SelectItem value="occlusion">Occlusion (word deletion)</SelectItem>
+                              <SelectItem value="occlusion">Word occlusion</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
