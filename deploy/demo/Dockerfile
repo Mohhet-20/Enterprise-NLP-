@@ -14,10 +14,10 @@ COPY requirements.txt /tmp/requirements.txt
 # CPU-only torch; transformers/sentence-transformers at the versions in requirements-ml.txt. No `datasets` or
 # `accelerate` at runtime (the SST-2 split is read from a JSON export).
 RUN pip install --user torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --user -r /tmp/requirements.txt transformers==4.46.3 sentence-transformers==3.3.1
+    && pip install --user -r /tmp/requirements.txt transformers==5.27.1 sentence-transformers==5.6.0
 
 FROM deps AS showcase
-RUN pip install --user datasets==3.1.0
+RUN pip install --user datasets==5.2.0
 WORKDIR /app
 COPY backend ./backend
 COPY scripts/fetch_model.py scripts/export_sst2.py scripts/demo_build.py ./scripts/

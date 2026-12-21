@@ -5,7 +5,7 @@
 # the final image — only the compiled dist/ output does.
 
 # --- Stage 1: build ---
-FROM node:20-slim AS builder
+FROM node:24-slim AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ RUN npm run build
 # nginx-unprivileged listens on 8080, not 80, specifically so it doesn't
 # need root to bind the port — a non-root final image without giving up
 # the standard nginx serving behavior.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf

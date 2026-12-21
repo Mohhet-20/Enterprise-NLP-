@@ -5,9 +5,9 @@
 #   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 -r requirements.txt
 torch==2.14.1
-transformers==4.46.3
-sentence-transformers==3.3.1
-datasets==3.1.0
-accelerate==1.1.1
-sentencepiece==0.2.0
-protobuf==5.28.3
+transformers==5.27.1
+sentence-transformers==5.6.0
+datasets==5.2.0
+accelerate==1.16.0
+sentencepiece==0.2.3
+protobuf==6.33.6
